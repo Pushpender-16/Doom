@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>ASCII Yourself — Live Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;min-height:100vh;font-family:'Courier New',monospace;color:#0f0}
+.page{display:none;flex-direction:column;align-items:center;padding:1rem;min-height:100vh}
+.page.active{display:flex}
+.logo{font-size:22px;font-weight:700;letter-spacing:.1em;margin-bottom:.3rem}.logo span{color:#666}
+.tagline{font-size:10px;color:#666;letter-spacing:.1em;margin-bottom:2rem}
+.mode-cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:100%;max-width:640px}
+.mode-card{flex:1;min-width:150px;border:1px solid #222;border-radius:4px;padding:1.5rem 1rem;cursor:pointer;text-align:center}
+.mode-card:hover{border-color:#0f0}
+.mode-icon{font-size:32px;margin-bottom:.8rem}.mode-title{font-size:14px;font-weight:700;margin-bottom:.4rem}
+.mode-desc{font-size:10px;color:#888;line-height:1.5}
+.topbar{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.back-btn{font-size:11px;color:#888;cursor:pointer;border:none;background:none;font-family:inherit}
+.status-dot{font-size:10px;padding:3px 10px;border:1px solid #222;border-radius:2px}
+.status-dot.green{color:#0f0;border-color:#0f0}.status-dot.amber{color:#fa0;border-color:#fa0}.status-dot.red{color:#f44;border-color:#f44}
+.screen,.stage{width:100%;max-width:900px;background:#000;border:1px solid #181818;border-radius:4px;overflow:hidden;position:relative}
+.screen{min-height:240px;display:flex;align-items:center;justify-content:center}
+.stage{aspect-ratio:16/10}
+canvas{display:none;width:100%;height:auto}
+video.cv{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+canvas.pip{position:absolute;right:8px;bottom:8px;width:28%;border:1px solid #0f0;border-radius:4px;z-index:2}
+.hid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+.stage-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#888;text-align:center;padding:1rem}
+.code-box{width:100%;max-width:900px;margin-top:.8rem;border:1px solid #222;border-radius:4px;padding:1rem;text-align:center}
+.code-label{font-size:10px;color:#888;margin-bottom:.5rem}.code-val{font-size:28px;font-weight:700;letter-spacing:.25em;margin-bottom:.6rem}
+.btn{background:transparent;border:1px solid #333;color:#0f0;font-family:inherit;font-size:10px;padding:5px 10px;cursor:pointer;border-radius:2px}
+.btn:hover{border-color:#0f0}.btn.on{background:#0f0;color:#000;border-color:#0f0}
+.join-box{width:100%;max-width:480px;text-align:center;padding:1.5rem 1rem}
+.join-title{font-size:16px;letter-spacing:.1em;margin-bottom:1.2rem}
+.code-input{background:#000;border:1px solid #333;color:#0f0;font-family:inherit;font-size:20px;padding:.6rem 1rem;width:100%;max-width:240px;text-align:center;letter-spacing:.25em;margin-bottom:.8rem;outline:none}
+.join-btn{background:#0f0;color:#000;border:none;font-family:inherit;font-size:13px;font-weight:700;padding:10px 28px;cursor:pointer;display:block;margin:0 auto}
+.join-btn:disabled{background:#222;color:#555}
+.err-msg{font-size:11px;color:#f44;min-height:18px;margin-bottom:.4rem}
+.ctrl-row,.chips,.panel{width:100%;max-width:900px}
+.ctrl-row,.chips{display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center;margin-top:.6rem}
+.dot{width:18px;height:18px;border-radius:50%;display:inline-block;cursor:pointer;border:2px solid transparent}.dot.on{border-color:#fff}
+.srow{display:flex;align-items:center;gap:6px}.srow label{font-size:9px;color:#999;min-width:56px}
+.srow input{width:90px;accent-color:#0f0}.srow span{font-size:10px;min-width:26px}
+.stat{width:100%;max-width:900px;margin-top:.5rem;font-size:10px;color:#888}
+.waiting{display:flex;flex-direction:column;align-items:center;gap:10px;padding:2rem;text-align:center}
+.waiting-text{font-size:12px;color:#888}
+.spin{animation:spin 1.5s linear infinite;display:inline-block;font-size:36px}@keyframes spin{to{transform:rotate(360deg)}}
+#toast{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111;border:1px solid #fa0;color:#fa0;font-size:11px;padding:8px 14px;border-radius:4px;z-index:9;max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="page active" id="homePage">
+  <div class="logo">ASCII<span>yourself</span></div>
+  <div class="tagline">LIVE STUDIO · FILTERS · VIDEO CALL</div>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="goBroadcast()"><div class="mode-icon">📡</div><div class="mode-title">BROADCAST</div><div class="mode-desc">Camera live bhejo.<br>Filters + ASCII.</div></div>
+    <div class="mode-card" onclick="goWatch()"><div class="mode-icon">📺</div><div class="mode-title">WATCH</div><div class="mode-desc">Code daalo aur<br>live stream dekho.</div></div>
+    <div class="mode-card" onclick="goCall()"><div class="mode-icon">🎥</div><div class="mode-title">VIDEO CALL</div><div class="mode-desc">Do-taraf HD call<br>filters ke saath.</div></div>
+  </div>
+</div>
+
+<div class="page" id="broadcastPage">
+  <div class="topbar"><button class="back-btn" onclick="goHome('b')">← BACK</button><div class="status-dot amber" id="bSt">● STARTING</div></div>
+  <div class="screen"><div class="waiting" id="bWait"><span class="spin">◌</span><div class="waiting-text">STARTING CAMERA...</div></div><canvas id="cvB"></canvas></div>
+  <video id="bSrc" class="hid" autoplay playsinline muted></video>
+  <div class="code-box" id="bCodeBox" style="display:none">
+    <div class="code-label">SHARE THIS CODE WITH THE VIEWER</div><div class="code-val" id="bCode">——</div>
+    <button class="btn" onclick="copy('bCode',this)">⊕ COPY CODE</button>
+    <div id="bCnt" style="font-size:11px;margin-top:.6rem">waiting for viewer...</div>
+  </div>
+  <div class="ctrl-row" id="bCtl" style="display:none">
+    <button class="btn" id="bMic">🎤 MIC ON</button><button class="btn" id="bFlip">FLIP CAM</button>
+    <span style="font-size:9px;color:#888">QUALITY</span>
+    <button class="btn" data-q="480">480p</button><button class="btn on" data-q="720">720p</button><button class="btn" data-q="1080">1080p</button>
+    <button class="btn" onclick="fs($('cvB'))">FULL</button>
+  </div>
+  <div class="panel" id="pB"></div>
+</div>
+
+<div class="page" id="watchPage">
+  <div class="topbar"><button class="back-btn" onclick="goHome('w')">← BACK</button><div class="status-dot red" id="wSt">● OFFLINE</div></div>
+  <div class="screen">
+    <div class="waiting" id="wWait"><div style="font-size:36px">📺</div><div class="waiting-text">ENTER CODE TO CONNECT</div></div>
+    <canvas id="cvW"></canvas>
+  </div>
+  <video id="wVid" class="hid" autoplay playsinline></video>
+  <div class="join-box" id="wJoin">
+    <div class="join-title">ENTER BROADCAST CODE</div>
+    <input class="code-input" id="wCode" maxlength="6" placeholder="XXXXXX" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+    <div class="err-msg" id="wErr"></div>
+    <button class="join-btn" id="wBtn" onclick="joinRoom()">CONNECT →</button>
+  </div>
+  <div class="ctrl-row" id="wCtl" style="display:none"><button class="btn" onclick="fs($('cvW'))">FULL</button><button class="btn" id="wMute">🔊 SOUND ON</button></div>
+  <div class="panel" id="pW"></div>
+  <div class="stat" id="wStat"></div>
+</div>
+
+<div class="page" id="callPage">
+  <div class="topbar"><button class="back-btn" onclick="goHome('c')">← BACK</button><div class="status-dot red" id="cSt">● OFFLINE</div></div>
+  <div class="join-box" id="cSetup">
+    <div class="join-title">VIDEO CALL</div>
+    <button class="join-btn" onclick="callHost()">START A CALL</button>
+    <div style="color:#666;margin:1.2rem 0;font-size:11px">— ya dusre ka code daalo —</div>
+    <input class="code-input" id="cCode" maxlength="6" placeholder="XXXXXX" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+    <div class="err-msg" id="cErr"></div>
+    <button class="join-btn" id="cBtn" onclick="callJoin()">JOIN CALL →</button>
+  </div>
+  <div id="cStage" style="display:none;width:100%;max-width:900px">
+    <div class="stage" id="stage">
+      <video id="rVid" class="cv" autoplay playsinline></video>
+      <canvas id="cvC" class="pip"></canvas>
+      <div class="stage-msg" id="cMsg">WAITING FOR OTHER PERSON...</div>
+    </div>
+    <video id="cSrc" class="hid" autoplay playsinline muted></video>
+    <div class="code-box" id="cCodeBox" style="display:none">
+      <div class="code-label">SHARE THIS CODE</div><div class="code-val" id="cRoom">——</div>
+      <button class="btn" onclick="copy('cRoom',this)">⊕ COPY CODE</button>
+    </div>
+    <div class="ctrl-row">
+      <button class="btn" id="cMic">🎤 MIC ON</button><button class="btn" id="cCamBtn">📷 CAM ON</button>
+      <button class="btn" id="cFlip">FLIP CAM</button><button class="btn" onclick="fs($('stage'))">FULL</button>
+      <button class="btn" style="border-color:#f44;color:#f44" onclick="goHome('c')">END</button>
+      <span style="font-size:9px;color:#888">QUALITY</span>
+      <button class="btn" data-q="480">480p</button><button class="btn on" data-q="720">720p</button><button class="btn" data-q="1080">1080p</button>
+    </div>
+    <div class="panel" id="pC"></div>
+    <div class="stat" id="cStat"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"><\/script>')</script>
+<script>
+const $=id=>document.getElementById(id);
+const rand=()=>Math.random().toString(36).substring(2,8).toUpperCase();
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',8000);}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');}
+function copy(id,b){const c=$(id).textContent;navigator.clipboard.writeText(c).then(()=>{const o=b.textContent;b.textContent='✓ COPIED';setTimeout(()=>b.textContent=o,1600);}).catch(()=>alert('Code: '+c));}
+function fs(el){const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)f.call(el);else toast('Fullscreen is browser me supported nahi');}
+const st=(id,c,t)=>{$(id).className='status-dot '+c;$(id).textContent=t;};
+const T=[];const clearT=()=>T.splice(0).forEach(clearInterval);
+const stopStream=s=>{if(s){s.getTracks().forEach(t=>t.stop());if(s._stop)s._stop();}};
+
+// ================= GPU FILTER ENGINE (WebGL) =================
+const MODES=['NORMAL','ASCII','NEON','GLITCH','THERMAL','VHS','PIXEL','SKETCH','TOON','NOIR','DREAM'];
+const CSN=['DENSE','SIMPLE','BLOCKS','DOTS'];
+const TINTS=['','#00ff00','#ffffff','#00ffff','#ffaa00'];
+const SETS=['$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/|()1{}[]?-_+~i!lI;:,". '.split('').reverse().join(''),' .:-=+*#%@',' ░▒▓█',' ⣀⣤⣶⣿'];
+const S0=mode=>({mode,cs:0,tint:'',dens:130,br:100,ct:100,sa:100,enh:true,inv:false,mir:false});
+const ACW=18,ACH=32;
+function atlasCanvas(i){
+  const cs=[...SETS[i]],c=document.createElement('canvas');c.width=ACW*cs.length;c.height=ACH;
+  const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#fff';x.font='bold '+(ACH-4)+'px "Courier New",monospace';x.textAlign='center';x.textBaseline='middle';
+  cs.forEach((ch,k)=>x.fillText(ch,k*ACW+ACW/2,ACH/2+1));return c;
+}
+const FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uT,uA;uniform vec2 uOut,uTexel,uCell;
+uniform float uMode,uN,uBr,uCt,uSa,uEnh,uInv,uMir,uTime;uniform vec4 uTint;
+vec3 S(vec2 p){p.x=mix(p.x,1.-p.x,uMir);return texture2D(uT,clamp(p,0.,1.)).rgb;}
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 pal(float t){return .5+.5*cos(6.2831*(t+vec3(0.,.33,.67)));}
+vec3 tone(vec3 c){
+  if(uEnh>0.){c=pow(max(c,0.),vec3(1.-.22*uEnh));c=mix(c,c*c*(3.-2.*c),.35*uEnh);float l=lum(c);c=vec3(l)+(c-l)*(1.+.2*uEnh);}
+  return clamp(c,0.,1.);
+}
+vec3 adjX(vec3 c,float gm,float sm){
+  c=pow(max(c,0.),vec3(1./(uBr*gm)));c=clamp((c-.5)*uCt+.5,0.,1.);
+  float l=lum(c);return clamp(vec3(l)+(c-l)*uSa*sm,0.,1.);
+}
+vec3 adj(vec3 c){return adjX(c,1.,1.);}
+vec3 enh(vec2 uv){
+  vec3 c=S(uv);
+  if(uEnh>0.){
+    vec3 b=(S(uv+vec2(uTexel.x,0.))+S(uv-vec2(uTexel.x,0.))+S(uv+vec2(0.,uTexel.y))+S(uv-vec2(0.,uTexel.y)))*.25;
+    c+=(c-b)*1.4*uEnh;
+  }
+  return tone(c);
+}
+float edge(vec2 uv,float w){
+  vec2 d=uTexel*w;
+  float tl=lum(S(uv+vec2(-d.x,-d.y))),t=lum(S(uv+vec2(0.,-d.y))),tr=lum(S(uv+vec2(d.x,-d.y)));
+  float l=lum(S(uv+vec2(-d.x,0.))),r=lum(S(uv+vec2(d.x,0.)));
+  float bl=lum(S(uv+vec2(-d.x,d.y))),b=lum(S(uv+vec2(0.,d.y))),br=lum(S(uv+vec2(d.x,d.y)));
+  float gx=-tl-2.*l-bl+tr+2.*r+br,gy=-tl-2.*t-tr+bl+2.*b+br;
+  return clamp(length(vec2(gx,gy)),0.,1.);
+}
+vec3 heat(float l){
+  vec3 a=vec3(0.,0.,.2),b=vec3(.5,0.,.6),c=vec3(1.,.2,.1),d=vec3(1.,.9,.1),e=vec3(1.);
+  return l<.25?mix(a,b,l*4.):l<.5?mix(b,c,(l-.25)*4.):l<.75?mix(c,d,(l-.5)*4.):mix(d,e,(l-.75)*4.);
+}
+void main(){
+  vec2 px=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y);
+  vec2 uv=px/uOut;vec3 col=vec3(0.);
+  if(uMode<-.5){col=vec3(0.);}
+  else if(uMode<.5){col=adj(enh(uv));}
+  else if(uMode<1.5){
+    vec2 cu=px/uCell;vec2 cell=floor(cu);vec2 f=clamp(fract(cu),.02,.98);
+    vec2 cuv=(cell+.5)*uCell/uOut;vec2 o=uCell/uOut*.33;vec3 c=vec3(0.);
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)c+=S(cuv+vec2(float(i),float(j))*o);
+    c=adjX(tone(c/9.),1.6,1.4);
+    float l=lum(c);float L=mix(l,1.-l,uInv);
+    float idx=min(floor(L*uN),uN-1.);
+    float g=texture2D(uA,vec2((idx+f.x)/uN,f.y)).r;
+    float mx=max(max(c.r,c.g),c.b);vec3 cc=mix(c,c/max(mx,.08),.55);
+    col=(uTint.a>.5?uTint.rgb:cc)*g;
+  }
+  else if(uMode<2.5){float e=edge(uv,1.5);col=adj(enh(uv))*.22+pal(uv.x*.6+uv.y*.4+uTime*.15)*e*2.2;}
+  else if(uMode<3.5){
+    float band=floor(uv.y*28.+floor(uTime*10.));float gl=step(.82,rnd(vec2(band,floor(uTime*10.))));
+    float off=(gl*.035+.004)*(rnd(vec2(band,1.))-.3);vec3 c;
+    c.r=S(uv+vec2(off,0.)).r;c.g=S(uv).g;c.b=S(uv-vec2(off,0.)).b;
+    c+=gl*.08*rnd(uv*uTime);col=adj(tone(c));
+  }
+  else if(uMode<4.5){col=heat(lum(adj(enh(uv))));}
+  else if(uMode<5.5){
+    vec2 j=vec2((rnd(vec2(floor(uv.y*120.),floor(uTime*20.)))-.5)*.003*step(.9,rnd(vec2(floor(uTime*3.),1.))),0.);
+    vec3 c;c.r=S(uv+j+vec2(.004,0.)).r;c.g=S(uv+j).g;c.b=S(uv+j-vec2(.004,0.)).b;
+    c=adj(tone(c));c*=.85+.15*sin(uv.y*uOut.y*1.6);c+=(rnd(uv+uTime)-.5)*.08;
+    col=mix(vec3(lum(c)),c,.85)*vec3(1.,.97,1.05);
+  }
+  else if(uMode<6.5){float bs=uCell.x;vec2 pu=(floor(px/bs)+.5)*bs/uOut;col=floor(adj(enh(pu))*6.+.5)/6.;}
+  else if(uMode<7.5){
+    float e=edge(uv,1.2);float ink=1.-clamp(e*3.5,0.,1.);
+    col=vec3(.97,.95,.9)*ink;col=mix(col,col*adj(enh(uv))*1.5,.25);
+  }
+  else if(uMode<8.5){vec3 c=floor(adj(enh(uv))*4.+.5)/4.;col=c*(1.-clamp(edge(uv,1.)*3.,0.,1.));}
+  else if(uMode<9.5){
+    float l=smoothstep(.08,.92,lum(adj(enh(uv))));float v=1.-.6*pow(length(uv-.5)*1.3,2.);
+    col=vec3((l+(rnd(uv*uTime)-.5)*.06)*v);
+  }
+  else{
+    vec3 b=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)b+=S(uv+vec2(float(i),float(j))*uTexel*5.);
+    b/=9.;vec3 c=adj(enh(uv));col=(1.-(1.-c)*(1.-b*.7))*vec3(1.05,.98,1.06);
+  }
+  gl_FragColor=vec4(clamp(col,0.,1.),1.);
+}`;
+function makeFX(cv){
+  const gl=cv.getContext('webgl',{antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+  if(!gl)return null;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o;};
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+  const L={},U=n=>L[n]||(L[n]=gl.getUniformLocation(pr,n));
+  const mk=u=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);
+    [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([a,b])=>gl.texParameteri(gl.TEXTURE_2D,a,b));return t;};
+  const tv=mk(0),ats=[];gl.uniform1i(U('uT'),0);gl.uniform1i(U('uA'),1);
+  return (src,S,maxW)=>{
+    const vw=src.videoWidth,vh=src.videoHeight;if(!vw||!vh)return false;
+    const sc=Math.min(1,maxW/vw),w=Math.round(vw*sc/2)*2,h=Math.round(vh*sc/2)*2;
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+    gl.viewport(0,0,w,h);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tv);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
+    if(!ats[S.cs]){const ac=atlasCanvas(S.cs);ats[S.cs]={t:mk(1),n:ac.width/ACW};gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,ac);}
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ats[S.cs].t);
+    const cw=w/S.dens,f=(n,v)=>gl.uniform1f(U(n),v);
+    gl.uniform2f(U('uOut'),w,h);gl.uniform2f(U('uTexel'),1/vw,1/vh);gl.uniform2f(U('uCell'),cw,cw*16/9);
+    f('uMode',S.mode);f('uN',ats[S.cs].n);f('uBr',S.br/100);f('uCt',S.ct/100);f('uSa',S.sa/100);
+    f('uEnh',S.enh?1:0);f('uInv',S.inv?1:0);f('uMir',S.mir?1:0);f('uTime',performance.now()/1000%1000);
+    const t=S.tint?parseInt(S.tint.slice(1),16):0;
+    gl.uniform4f(U('uTint'),(t>>16&255)/255,(t>>8&255)/255,(t&255)/255,S.tint?1:0);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true;
+  };
+}
+function runFX(srcEl,cv,getS,alive,maxW){
+  const fx=makeFX(cv);if(!fx){toast('Is browser me WebGL nahi hai');return;}
+  cv.style.display='block';
+  const tick=()=>{
+    if(!alive())return;sched();
+    if(srcEl.readyState>=2)fx(srcEl,getS(),typeof maxW==='function'?maxW():maxW);
+  };
+  const sched=()=>srcEl.requestVideoFrameCallback?srcEl.requestVideoFrameCallback(tick):requestAnimationFrame(tick);
+  sched();
+}
+// filter / ASCII control panel (shared by all 3 modes)
+function mkPanel(host,S,onChange){
+  host.innerHTML=
+   `<div class="chips">${MODES.map((m,i)=>`<button class="btn" data-k="mode" data-v="${i}">${m}</button>`).join('')}</div>
+    <div class="chips asc">${CSN.map((m,i)=>`<button class="btn" data-k="cs" data-v="${i}">${m}</button>`).join('')}${TINTS.map(t=>`<span class="dot" data-k="tint" data-v="${t}" style="background:${t||'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}"></span>`).join('')}<button class="btn" data-t="inv">INV</button></div>
+    <div class="chips"><button class="btn" data-t="enh">✨ ENHANCE</button><button class="btn" data-t="mir">MIR</button></div>
+    <div class="chips">${[['dens','DENSITY',60,220],['br','BRIGHT',60,200],['ct','CONTRAST',70,180],['sa','COLOR',0,250]].map(([k,l,a,b])=>`<div class="srow"><label>${l}</label><input type="range" data-s="${k}" min="${a}" max="${b}"><span></span></div>`).join('')}</div>`;
+  const sync=()=>{
+    host.querySelectorAll('[data-k]').forEach(e=>e.classList.toggle('on',String(S[e.dataset.k])===e.dataset.v));
+    host.querySelectorAll('[data-t]').forEach(e=>e.classList.toggle('on',!!S[e.dataset.t]));
+    host.querySelectorAll('[data-s]').forEach(e=>{e.value=S[e.dataset.s];e.nextElementSibling.textContent=S[e.dataset.s];});
+    host.querySelector('.asc').style.display=S.mode===1?'flex':'none';
+  };
+  host.onclick=e=>{const t=e.target.closest('[data-k],[data-t]');if(!t)return;
+    if(t.dataset.k)S[t.dataset.k]=t.dataset.k==='tint'?t.dataset.v:+t.dataset.v;else S[t.dataset.t]=!S[t.dataset.t];
+    sync();onChange();};
+  host.oninput=e=>{const k=e.target.dataset.s;if(!k)return;S[k]=+e.target.value;sync();onChange();};
+  sync();return sync;
+}
+
+// ================= CAMERA (best quality + never-fail) =================
+const AUD={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+const Q={480:[854,480],720:[1280,720],1080:[1920,1080]};
+async function tune(track){ // continuous focus / exposure / white balance = best native camera image
+  try{const c=track.getCapabilities?track.getCapabilities():{},adv=[];
+    ['focusMode','exposureMode','whiteBalanceMode'].forEach(k=>{if(c[k]&&c[k].includes('continuous'))adv.push({[k]:'continuous'});});
+    if(adv.length)await track.applyConstraints({advanced:adv});}catch(e){}
+}
+function fakeStream(audio){ // camera busy (e.g. 2 tabs on one PC) -> test pattern so connection still works
+  const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d');let n=0;
+  const iv=setInterval(()=>{n++;const g=x.createLinearGradient(0,0,1280,720);g.addColorStop(0,'#102');g.addColorStop(1,'#0a3');
+    x.fillStyle=g;x.fillRect(0,0,1280,720);x.fillStyle='#fff';x.font='bold 64px monospace';x.textAlign='center';
+    x.fillText('NO CAMERA · TEST PATTERN',640,330);x.font='32px monospace';x.fillText(new Date().toLocaleTimeString(),640,400);
+    x.fillStyle='#0f0';x.fillRect((n*8)%1180,560,100,100);},66);
+  const s=c.captureStream(15);s._stop=()=>clearInterval(iv);return s;
+}
+async function getMedia(audio,facing,q){
+  const [w,h]=Q[q];let err;
+  const tries=[
+    {video:{facingMode:facing,width:{ideal:w},height:{ideal:h},frameRate:{ideal:30,max:60}},audio:audio&&AUD},
+    {video:{facingMode:facing},audio:audio&&AUD},{video:true,audio:audio&&AUD},{video:true,audio:false}];
+  for(const c of tries){try{const s=await navigator.mediaDevices.getUserMedia(c);tune(s.getVideoTracks()[0]);return s;}catch(e){err=e;}}
+  toast(window.isSecureContext?'Camera nahi mila ('+(err&&err.name)+') — test pattern se connect ho raha hai':'Camera ke liye https:// link kholo (server.js ka https URL)');
+  return fakeStream(audio);
+}
+async function swapVideo(stream,facing,q,srcEl,pcs){
+  const old=stream.getVideoTracks()[0];if(old){old.stop();stream.removeTrack(old);}
+  const ns=await getMedia(false,facing,q),nt=ns.getVideoTracks()[0];stream.addTrack(nt);srcEl.srcObject=stream;
+  for(const pc of pcs){const sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(sd)await sd.replaceTrack(nt);boost(pc,q);}
+}
+function boost(pc,q){ // higher bitrate = cleaner picture
+  if(!pc)return;pc.getSenders().forEach(s=>{if(s.track&&s.track.kind==='video'){
+    const p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+    p.encodings[0].maxBitrate=q>=1080?6e6:q>=720?3.5e6:1.5e6;s.setParameters(p).catch(()=>{});}});
+}
+function bindQ(root,cb){root.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.q);});}
+
+// ================= CONNECTION (own server first, cloud fallback) =================
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
+let ownPS=null;
+async function mkPeer(id){
+  if(ownPS===null)ownPS=await fetch('/peerjs/',{cache:'no-store'}).then(r=>r.json()).then(j=>!!(j&&j.name)).catch(()=>false);
+  const o={debug:0,config:{iceServers:ICE}};
+  if(ownPS){o.host=location.hostname;o.port=+location.port||(location.protocol==='https:'?443:80);o.path='/peerjs';o.secure=location.protocol==='https:';}
+  const p=id?new Peer(id,o):new Peer(o);
+  setTimeout(()=>{if(!p.open&&!p.destroyed)toast('Signaling server se connect nahi ho paya — "node server.js" chal raha hai? ya internet check karo');},8000);
+  return p;
+}
+const peerMsg=e=>e.type==='peer-unavailable'?'code not found — dusre ne start kiya hai?':e.type==='unavailable-id'?'code busy, dobara try karo':'connection error: '+e.type;
+function stats(pc,el){
+  let lb=0,lt=0;const id=setInterval(async()=>{
+    if(!pc||pc.connectionState==='closed'){clearInterval(id);return;}
+    (await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='video'){const n=performance.now();
+      el.textContent=(r.frameWidth||'?')+'×'+(r.frameHeight||'?')+' · '+(r.framesPerSecond|0)+' fps'+(lt?' · '+Math.round((r.bytesReceived-lb)*8/(n-lt))+' kbps':'');
+      lb=r.bytesReceived;lt=n;}});},1000);T.push(id);
+}
+function goHome(from){
+  if(from==='b')bStop();if(from==='w')wStop();if(from==='c')cStop();
+  show('homePage');
+}
+
+// ================= BROADCAST =================
+let bS=S0(1),bStream=null,bPeer=null,bConns=[],bCam='user',bQ=720,bRun=false,bSync=null;
+const bSrc=$('bSrc'),cvB=$('cvB');
+const bPush=()=>bConns.forEach(c=>c.open&&c.send({set:bS}));
+async function goBroadcast(){
+  show('broadcastPage');bSync=bSync||mkPanel($('pB'),bS,bPush);bSync();
+  bStream=await getMedia(true,bCam,bQ);bSrc.srcObject=bStream;await bSrc.play().catch(()=>{});
+  $('bWait').style.display='none';$('bCtl').style.display='flex';st('bSt','amber','● CAMERA OK');
+  bRun=true;runFX(bSrc,cvB,()=>bS,()=>bRun,1280);
+  const code=rand();bPeer=await mkPeer('BC'+code);
+  bPeer.on('open',()=>{$('bCode').textContent=code;$('bCodeBox').style.display='block';st('bSt','green','● LIVE');});
+  bPeer.on('connection',conn=>{
+    conn.on('open',()=>{
+      bConns.push(conn);conn.send({set:bS});
+      conn.call=bPeer.call(conn.peer,bStream);
+      setTimeout(()=>boost(conn.call.peerConnection,bQ),1500);bCnt();
+    });
+    const drop=()=>{bConns=bConns.filter(c=>c!==conn);if(conn.call)conn.call.close();bCnt();};
+    conn.on('close',drop);conn.on('error',drop);
+  });
+  bPeer.on('error',e=>{st('bSt','red','● ERROR');toast(peerMsg(e));});
+}
+function bCnt(){const n=bConns.length;$('bCnt').textContent=n?'🟢 '+n+' viewer connected':'waiting for viewer...';}
+$('bMic').onclick=e=>{const t=bStream&&bStream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;e.target.textContent=t.enabled?'🎤 MIC ON':'🔇 MIC OFF';};
+$('bFlip').onclick=async()=>{bCam=bCam==='user'?'environment':'user';try{await swapVideo(bStream,bCam,bQ,bSrc,bConns.map(c=>c.call&&c.call.peerConnection));}catch(e){}};
+bindQ($('broadcastPage'),async q=>{bQ=q;try{await swapVideo(bStream,bCam,bQ,bSrc,bConns.map(c=>c.call&&c.call.peerConnection));}catch(e){}});
+function bStop(){
+  bRun=false;stopStream(bStream);bStream=null;if(bPeer)bPeer.destroy();bPeer=null;bConns=[];
+  cvB.style.display='none';$('bWait').style.display='flex';$('bCtl').style.display=$('bCodeBox').style.display='none';
+  st('bSt','amber','● STARTING');
+}
+
+// ================= WATCH =================
+let wS=S0(1),wPeer=null,wRun=false,wSync=null,wGot=false;
+const wVid=$('wVid'),cvW=$('cvW');
+function goWatch(){show('watchPage');wSync=wSync||mkPanel($('pW'),wS,()=>{});wSync();}
+async function joinRoom(){
+  const raw=$('wCode').value.trim().toUpperCase();
+  if(raw.length<4){$('wErr').textContent='broadcast ka code daalo';return;}
+  $('wErr').textContent='';$('wBtn').disabled=true;$('wJoin').style.display='none';wGot=false;
+  $('wWait').querySelector('.waiting-text').textContent='CONNECTING TO '+raw+'...';st('wSt','amber','● CONNECTING');
+  wPeer=await mkPeer();
+  wPeer.on('open',()=>{
+    const conn=wPeer.connect('BC'+raw,{reliable:true});
+    conn.on('data',d=>{if(d&&d.set){const {mir,...r}=d.set;Object.assign(wS,r);wSync();}}); // follows broadcaster; you can still tweak locally
+    conn.on('close',()=>{if(wGot)return;wFail('connection closed');});
+    setTimeout(()=>{if(!wGot&&wPeer)wFail('timeout — dono ek hi server/URL par hain? broadcast chalu hai?');},20000);
+  });
+  wPeer.on('call',call=>{
+    call.answer();
+    call.on('stream',s=>{
+      wGot=true;wVid.srcObject=s;wVid.play().catch(()=>{wVid.muted=true;wVid.play();});
+      $('wWait').style.display='none';$('wCtl').style.display='flex';st('wSt','green','● LIVE');
+      if(!wRun){wRun=true;runFX(wVid,cvW,()=>wS,()=>wRun,1920);}
+      stats(call.peerConnection,$('wStat'));
+    });
+    call.on('close',()=>{st('wSt','red','● ENDED');$('wWait').style.display='flex';$('wWait').querySelector('.waiting-text').textContent='STREAM ENDED';cvW.style.display='none';wRun=false;});
+  });
+  wPeer.on('error',e=>wFail(peerMsg(e)));
+}
+function wFail(m){wStop();$('wErr').textContent=m;st('wSt','red','● FAILED');}
+$('wMute').onclick=e=>{wVid.muted=!wVid.muted;e.target.textContent=wVid.muted?'🔇 SOUND OFF':'🔊 SOUND ON';};
+function wStop(){
+  wRun=false;clearT();if(wPeer)wPeer.destroy();wPeer=null;wVid.srcObject=null;
+  cvW.style.display='none';$('wWait').style.display='flex';$('wWait').querySelector('.waiting-text').textContent='ENTER CODE TO CONNECT';
+  $('wJoin').style.display='block';$('wBtn').disabled=false;$('wCtl').style.display='none';$('wStat').textContent='';st('wSt','red','● OFFLINE');
+}
+
+// ================= VIDEO CALL (filters apply to what the other person sees) =================
+let cS=S0(0),cPeer=null,cCall=null,cCam=null,cOut=null,cFacing='user',cQ=720,cRun=false,cOff=false,cSync=null;
+const cSrc=$('cSrc'),rVid=$('rVid'),cvC=$('cvC');
+function goCall(){show('callPage');}
+async function callMedia(){
+  cSync=cSync||mkPanel($('pC'),cS,()=>{});cSync();
+  cCam=await getMedia(true,cFacing,cQ);cSrc.srcObject=cCam;await cSrc.play().catch(()=>{});
+  $('cSetup').style.display='none';$('cStage').style.display='block';
+  cRun=true;runFX(cSrc,cvC,()=>cOff?{...cS,mode:-1}:cS,()=>cRun,()=>Q[cQ][0]);
+  const vt=cvC.captureStream(30).getVideoTracks()[0];vt.contentHint='detail';
+  cOut=new MediaStream([vt,...cCam.getAudioTracks()]);
+}
+async function callHost(){
+  await callMedia();const code=rand();st('cSt','amber','● STARTING');
+  cPeer=await mkPeer('VC'+code);
+  cPeer.on('open',()=>{$('cRoom').textContent=code;$('cCodeBox').style.display='block';st('cSt','amber','● WAITING');});
+  cPeer.on('call',call=>{if(cCall){call.close();return;}cCall=call;call.answer(cOut);wire(call);});
+  cPeer.on('error',e=>{st('cSt','red','● ERROR');toast(peerMsg(e));});
+}
+async function callJoin(){
+  const raw=$('cCode').value.trim().toUpperCase();
+  if(raw.length<4){$('cErr').textContent='code daalo';return;}
+  $('cBtn').disabled=true;await callMedia();$('cMsg').textContent='CONNECTING TO '+raw+'...';st('cSt','amber','● CONNECTING');
+  cPeer=await mkPeer();
+  cPeer.on('open',()=>{cCall=cPeer.call('VC'+raw,cOut);wire(cCall);});
+  cPeer.on('error',e=>{const m=peerMsg(e);cStop();$('cErr').textContent=m;});
+  setTimeout(()=>{if(cPeer&&!rVid.srcObject){const m='timeout — dono ek hi server/URL par hain?';cStop();$('cErr').textContent=m;}},20000);
+}
+function wire(call){
+  call.on('stream',s=>{rVid.srcObject=s;rVid.play().catch(()=>{});$('cMsg').style.display='none';st('cSt','green','● LIVE');
+    setTimeout(()=>boost(call.peerConnection,cQ),800);stats(call.peerConnection,$('cStat'));});
+  call.on('close',()=>{cCall=null;rVid.srcObject=null;$('cMsg').style.display='flex';$('cMsg').textContent='CALL ENDED';st('cSt','red','● ENDED');});
+  call.on('error',()=>st('cSt','red','● ERROR'));
+}
+$('cMic').onclick=e=>{const t=cCam&&cCam.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;e.target.textContent=t.enabled?'🎤 MIC ON':'🔇 MIC OFF';};
+$('cCamBtn').onclick=e=>{cOff=!cOff;e.target.textContent=cOff?'🚫 CAM OFF':'📷 CAM ON';};
+$('cFlip').onclick=async()=>{cFacing=cFacing==='user'?'environment':'user';try{await swapVideo(cCam,cFacing,cQ,cSrc,[]);}catch(e){}};
+bindQ($('cStage'),async q=>{cQ=q;try{await swapVideo(cCam,cFacing,cQ,cSrc,[]);}catch(e){}if(cCall)boost(cCall.peerConnection,cQ);});
+function cStop(){
+  cRun=false;clearT();if(cCall)try{cCall.close();}catch(e){}if(cPeer)cPeer.destroy();
+  stopStream(cCam);cCall=cPeer=cCam=cOut=null;rVid.srcObject=cSrc.srcObject=null;cOff=false;
+  cvC.style.display='none';$('cStage').style.display='none';$('cSetup').style.display='block';$('cCodeBox').style.display='none';
+  $('cMsg').style.display='flex';$('cMsg').textContent='WAITING FOR OTHER PERSON...';$('cBtn').disabled=false;$('cErr').textContent='';
+  $('cStat').textContent='';$('cMic').textContent='🎤 MIC ON';$('cCamBtn').textContent='📷 CAM ON';st('cSt','red','● OFFLINE');
+}
+</script>
+</body>
+</html>
