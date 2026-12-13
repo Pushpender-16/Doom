@@ -9,7 +9,12 @@ app.get('/', (q, r) => r.sendFile(path.join(__dirname, 'ascii-live.html')));
 
 const cloud = !!process.env.PORT;              // Render/Railway etc. give TLS themselves
 const PORT = process.env.PORT || 3443;
-
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "OK",
+        message: "Server is running"
+    });
+});
 (async () => {
   let server;
   const ips = Object.values(os.networkInterfaces()).flat()
